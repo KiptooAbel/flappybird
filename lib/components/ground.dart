@@ -23,9 +23,7 @@ class Ground extends PositionComponent with HasGameRef<FlappyBirdGame> {
     super.update(dt);
     
     if (gameRef.gameState == GameState.playing) {
-      scrollOffset += scrollSpeed * dt;
-      
-      // Reset scroll for seamless looping
+      scrollOffset += gameRef.levelManager.current.pipeSpeed * dt;
       if (scrollOffset > gameRef.size.x) {
         scrollOffset = 0;
       }

@@ -1,23 +1,23 @@
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'game/flappy_bird_game.dart';
 import 'managers/game_state.dart';
 import 'widgets/game_overlays.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // Set preferred orientations
-  SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-  ]);
-  
-  runApp(const MyApp());
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+  ));
+  runApp(const FlappyBirdApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class FlappyBirdApp extends StatelessWidget {
+  const FlappyBirdApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -25,83 +25,71 @@ class MyApp extends StatelessWidget {
       title: 'Flappy Bird',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        primarySwatch: Colors.blue,
         useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF43A047),
+          brightness: Brightness.light,
+        ),
+        textTheme: GoogleFonts.nunitoTextTheme(),
+        switchTheme: SwitchThemeData(
+          thumbColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected)
+                  ? const Color(0xFF43A047)
+                  : Colors.grey),
+          trackColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected)
+                  ? const Color(0xFF81C784)
+                  : Colors.grey.shade300),
+        ),
       ),
-      home: const GameScreen(),
+      home: const _GameScreen(),
     );
   }
 }
 
-class GameScreen extends StatefulWidget {
-  const GameScreen({super.key});
+class _GameScreen extends StatefulWidget {
+  const _GameScreen();
 
   @override
-  State<GameScreen> createState() => _GameScreenState();
+  State<_GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
-  late FlappyBirdGame game;
+class _GameScreenState extends State<_GameScreen> {
+  late FlappyBirdGame _game;
 
   @override
   void initState() {
     super.initState();
-    game = FlappyBirdGame();
+    _game = FlappyBirdGame();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.black,
       body: Stack(
         children: [
-          // Game widget
-          GameWidget(
-            game: game,
-          ),
-          // Overlays
-          StreamBuilder(
-            stream: Stream.periodic(const Duration(milliseconds: 100)),
-            builder: (context, snapshot) {
+          // ── Flame game canvas ───────────────────────────────────────────────
+          GameWidget(game: _game),
+
+          // ── Flutter UI overlays ─────────────────────────────────────────────
+          StreamBuilder<void>(
+            stream: Stream.periodic(const Duration(milliseconds: 80)),
+            builder: (context, _) {
+              final state = _game.gameState;
               return Stack(
                 children: [
-                  // Always show score during gameplay
-                  if (game.gameState == GameState.playing)
-                    GameOverlay(game: game),
-                  
-                  // Menu overlay
-                  if (game.gameState == GameState.menu)
-                    MenuOverlay(game: game),
-                  
-                  // Game over overlay
-                  if (game.gameState == GameState.gameOver)
-                    GameOverOverlay(game: game),
+                  if (state == GameState.playing)
+                    GameOverlay(game: _game),
+                  if (state == GameState.menu)
+                    MenuOverlay(game: _game),
+                  if (state == GameState.gameOver)
+                    GameOverOverlay(game: _game),
                 ],
               );
             },
           ),
         ],
-      ),
-    );
-  }
-}
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }
